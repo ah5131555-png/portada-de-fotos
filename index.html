@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>Portada de fotos — Ahmed Hossam</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305070d'/%3E%3Cpath d='M6 12l6-5h8l6 5v10l-6 4H12l-6-4z' fill='none' stroke='%2376f0ff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--glass:rgba(8,14,24,.62);--line:rgba(255,255,255,.16);--accent:#76f0ff;--text:#eef7ff;--muted:rgba(238,247,255,.62)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#05070d;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5;display:flex;flex-direction:column;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap}
+.hint{align-self:center;max-width:min(620px,88vw);text-align:center;font-size:clamp(11px,2.6vw,13px);line-height:1.5;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);transition:opacity .3s}
+.bottom{display:flex;flex-direction:column;align-items:center;gap:10px}
+.modes{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
+.mode{font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;color:var(--muted);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:color .2s,border-color .2s,background .2s}
+.mode.on{color:#04222a;background:linear-gradient(100deg,var(--accent),#8fd8ff);border-color:transparent}
+.icon{pointer-events:auto;width:38px;height:38px;border-radius:12px;background:var(--glass);border:1px solid var(--line);color:var(--text);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.credit{text-align:center;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(238,247,255,.4)}
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:22px;background:radial-gradient(120% 90% at 50% 0%,rgba(18,30,52,.9),rgba(4,6,12,.96));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:opacity .35s,visibility .35s}
+.overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.card{width:min(520px,100%);background:rgba(10,16,28,.72);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,4vw,32px);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.card h1{font-size:clamp(26px,7vw,38px);letter-spacing:-.02em;font-weight:800;line-height:1.05}
+.card h1 span{background:linear-gradient(100deg,var(--accent),#a48bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card p{margin-top:12px;font-size:clamp(13px,3.3vw,15px);line-height:1.6;color:var(--muted)}
+.card p.ar{direction:rtl;font-size:clamp(12px,3.2vw,14px);line-height:1.85;color:rgba(238,247,255,.82);margin-top:10px}
+button.primary{margin-top:20px;width:100%;font:650 15px/1 inherit;color:#04222a;background:linear-gradient(100deg,var(--accent),#8fd8ff);border:0;border-radius:14px;padding:15px 18px;cursor:pointer}
+button.primary:disabled{opacity:.6;cursor:progress}
+.note{margin-top:14px;font-size:12px;line-height:1.6;color:var(--muted);min-height:18px}
+.note.err{color:#ff9db0}
+@media (max-width:560px){.brand{font-size:9px;letter-spacing:.18em}.mode{font-size:11px;padding:9px 11px}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui">
+  <div class="top">
+    <div class="brand">Portada de fotos</div>
+    <button class="icon" id="flip" aria-label="Switch camera">
+      <svg viewBox="0 0 24 24"><path d="M4 8h11a4 4 0 010 8H9"/><path d="M7 5L4 8l3 3"/><path d="M17 16l3-3-3-3"/></svg>
+    </button>
+  </div>
+  <div class="hint" id="hint">Raise both hands and let the portal open between your fingers</div>
+  <div class="bottom">
+    <div class="modes" id="modes">
+      <button class="mode on" data-scene="photo">Photo</button>
+      <button class="mode" data-scene="video">Video</button>
+      <button class="mode" data-scene="filter">Camera filter</button>
+    </div>
+    <div class="credit">Ahmed Hossam</div>
+  </div>
+</div>
+
+<div class="overlay" id="start">
+  <div class="card">
+    <h1>Portada <span>de fotos</span></h1>
+    <p>Show both hands to the camera and bring thumb and index tips together. A window opens between your fingers, and another world is inside it.</p>
+    <p class="ar">ارفع إيديك الاتنين قدام الكاميرا وقرّب الإبهام والسبابة. هتفتح نافذة بين صوابعك، وجواها عالم تاني تقدر تبدّله من الأزرار تحت.</p>
+    <button class="primary" id="startBtn">Start camera</button>
+    <div class="note" id="note">Loading hand tracking…</div>
+  </div>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+const startEl = document.getElementById('start');
+const startBtn = document.getElementById('startBtn');
+const noteEl = document.getElementById('note');
+const hintEl = document.getElementById('hint');
+const flipBtn = document.getElementById('flip');
+const modeBtns = Array.from(document.querySelectorAll('.mode'));
+
+const isMobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
+const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2);
+const glCanvas = document.createElement('canvas');
+let gl = null;
+let glReady = false;
+let glProgram = null, glTexture = null, glBuffer = null, glPosAttr = -1, glUvAttr = -1;
+
+
+const video = document.createElement('video');
+video.playsInline = true;
+video.muted = true;
+video.autoplay = true;
+video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+document.body.appendChild(video);
+
+const state = { ready: false, running: false, hands: 0, portal: false, scene: 'photo', mirror: true, fps: 0, errors: [] };
+window.__portal = state;
+
+let landmarker = null;
+let stream = null;
+let facing = isMobile ? 'user' : 'environment';
+let lastDetect = 0;
+let lastVideoTime = -1;
+let quad = null;
+let quadSmooth = null;
+let portalAlpha = 0;
+let photoDrawn = false;
+let debugQuad = null;
+let portalOpened = false;
+let fpsSmooth = 60;
+let clockLast = performance.now();
+let startedAt = performance.now();
+
+const sceneCanvas = document.createElement('canvas');
+sceneCanvas.width = 720;
+sceneCanvas.height = 540;
+const sceneCtx = sceneCanvas.getContext('2d');
+const filterCanvas = document.createElement('canvas');
+filterCanvas.width = 640;
+filterCanvas.height = 480;
+const filterCtx = filterCanvas.getContext('2d');
+
+const stars = [];
+for (let i = 0; i < 150; i++) stars.push({ x: Math.random(), y: Math.random() * 0.72, r: Math.random() * 1.6 + 0.3, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.6 });
+
+
+const noiseCanvas = document.createElement('canvas');
+noiseCanvas.width = noiseCanvas.height = 192;
+{
+  const nc = noiseCanvas.getContext('2d');
+  const img = nc.createImageData(192, 192);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 110 + Math.random() * 145;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 22;
+  }
+  nc.putImageData(img, 0, 0);
+}
+
+function drawGrain(c, w, h, alpha) {
+  c.save();
+  c.globalAlpha = alpha;
+  c.fillStyle = c.createPattern(noiseCanvas, 'repeat');
+  c.fillRect(0, 0, w, h);
+  c.restore();
+}
+
+function drawVignette(c, w, h, strength) {
+  const g = c.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.62, `rgba(0,0,0,${strength * 0.45})`);
+  g.addColorStop(1, `rgba(0,0,0,${strength})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+}
+
+function drawPhoto() {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1b1f4b');
+  g.addColorStop(0.42, '#7a4a7e');
+  g.addColorStop(0.62, '#e8875c');
+  g.addColorStop(0.78, '#ffc07a');
+  g.addColorStop(1, '#2a1b2e');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  const sun = sceneCtx.createRadialGradient(w * 0.68, h * 0.56, 4, w * 0.68, h * 0.56, h * 0.42);
+  sun.addColorStop(0, 'rgba(255,236,190,1)');
+  sun.addColorStop(0.18, 'rgba(255,190,120,.85)');
+  sun.addColorStop(1, 'rgba(255,150,90,0)');
+  sceneCtx.fillStyle = sun;
+  sceneCtx.fillRect(0, 0, w, h);
+  sceneCtx.fillStyle = 'rgba(255,240,205,.95)';
+  sceneCtx.beginPath();
+  sceneCtx.arc(w * 0.68, h * 0.56, h * 0.075, 0, Math.PI * 2);
+  sceneCtx.fill();
+  const layers = [
+    { y: 0.62, amp: 0.06, col: '#6b3a5e' },
+    { y: 0.7, amp: 0.05, col: '#4a2745' },
+    { y: 0.79, amp: 0.045, col: '#2e172e' },
+    { y: 0.88, amp: 0.035, col: '#1a0d1e' }
+  ];
+  for (const L of layers) {
+    sceneCtx.fillStyle = L.col;
+    sceneCtx.beginPath();
+    sceneCtx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 12) {
+      const y = h * L.y + Math.sin(x * 0.008 + L.y * 30) * h * L.amp + Math.sin(x * 0.021 + L.y * 12) * h * L.amp * 0.4;
+      sceneCtx.lineTo(x, y);
+    }
+    sceneCtx.lineTo(w, h);
+    sceneCtx.closePath();
+    sceneCtx.fill();
+  }
+  sceneCtx.fillStyle = 'rgba(255,214,160,.12)';
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * w;
+    const y = h * (0.8 + Math.random() * 0.18);
+    sceneCtx.fillRect(x, y, 30 + Math.random() * 80, 2);
+  }
+  const haze = sceneCtx.createLinearGradient(0, h * 0.5, 0, h * 0.72);
+  haze.addColorStop(0, 'rgba(255,170,120,0)');
+  haze.addColorStop(0.45, 'rgba(255,175,125,.35)');
+  haze.addColorStop(1, 'rgba(120,60,90,0)');
+  sceneCtx.fillStyle = haze;
+  sceneCtx.fillRect(0, h * 0.5, w, h * 0.22);
+  drawVignette(sceneCtx, w, h, 0.5);
+  drawGrain(sceneCtx, w, h, 0.5);
+}
+
+function drawVideo(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#04030f');
+  g.addColorStop(0.55, '#0a1030');
+  g.addColorStop(1, '#050a18');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  for (const s of stars) {
+    const tw = 0.45 + 0.55 * Math.sin(t * s.s + s.p);
+    sceneCtx.fillStyle = `rgba(210,235,255,${0.25 + tw * 0.65})`;
+    sceneCtx.beginPath();
+    sceneCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+    sceneCtx.fill();
+  }
+  const bands = [
+    { col: 'rgba(70,255,200,', y: 0.34, amp: 0.09, sp: 0.7, th: 0.16 },
+    { col: 'rgba(120,150,255,', y: 0.46, amp: 0.07, sp: 1.1, th: 0.13 },
+    { col: 'rgba(220,120,255,', y: 0.55, amp: 0.05, sp: 1.6, th: 0.1 }
+  ];
+  for (const b of bands) {
+    for (let i = 0; i < 5; i++) {
+      sceneCtx.beginPath();
+      sceneCtx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 10) {
+        const y = h * b.y + Math.sin(x * 0.006 + t * b.sp + i * 0.5) * h * b.amp + Math.sin(x * 0.017 - t * b.sp * 0.7) * h * b.amp * 0.5;
+        sceneCtx.lineTo(x, y);
+      }
+      sceneCtx.lineTo(w, h);
+      sceneCtx.closePath();
+      sceneCtx.fillStyle = b.col + (0.05 + i * 0.02) + ')';
+      sceneCtx.fill();
+    }
+  }
+  sceneCtx.fillStyle = '#050a14';
+  sceneCtx.beginPath();
+  sceneCtx.moveTo(0, h);
+  for (let x = 0; x <= w; x += 10) {
+    const y = h * 0.82 + Math.sin(x * 0.011 + 1.2) * h * 0.05 + Math.sin(x * 0.03) * h * 0.02;
+    sceneCtx.lineTo(x, y);
+  }
+  sceneCtx.lineTo(w, h);
+  sceneCtx.closePath();
+  sceneCtx.fill();
+  sceneCtx.fillStyle = 'rgba(160,240,255,.5)';
+  for (let i = 0; i < 3; i++) {
+    const x = ((t * 40 + i * 240) % (w + 200)) - 100;
+    sceneCtx.beginPath();
+    sceneCtx.arc(x, h * (0.25 + i * 0.12), 2.2, 0, Math.PI * 2);
+    sceneCtx.fill();
+  }
+  drawVignette(sceneCtx, w, h, 0.55);
+  drawGrain(sceneCtx, w, h, 0.45);
+}
+
+function drawFiltered() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return false;
+  filterCtx.save();
+  filterCtx.clearRect(0, 0, filterCanvas.width, filterCanvas.height);
+  const scale = Math.max(filterCanvas.width / vw, filterCanvas.height / vh);
+  const dw = vw * scale, dh = vh * scale;
+  try { filterCtx.filter = 'hue-rotate(215deg) saturate(1.75) contrast(1.12) brightness(1.05)'; } catch (e) { filterCtx.filter = 'none'; }
+  filterCtx.drawImage(video, (filterCanvas.width - dw) / 2, (filterCanvas.height - dh) / 2, dw, dh);
+  filterCtx.filter = 'none';
+  const tint = filterCtx.createLinearGradient(0, 0, filterCanvas.width, filterCanvas.height);
+  tint.addColorStop(0, 'rgba(40,120,255,.22)');
+  tint.addColorStop(1, 'rgba(255,60,180,.2)');
+  filterCtx.fillStyle = tint;
+  filterCtx.fillRect(0, 0, filterCanvas.width, filterCanvas.height);
+  filterCtx.restore();
+  return true;
+}
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  glCanvas.width = canvas.width;
+  glCanvas.height = canvas.height;
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+resize();
+glSetup();
+
+function videoToScreen(x, y) {
+  const vw = video.videoWidth || 640;
+  const vh = video.videoHeight || 480;
+  const cw = window.innerWidth, ch = window.innerHeight;
+  const scale = Math.max(cw / vw, ch / vh);
+  const dw = vw * scale, dh = vh * scale;
+  const ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+  const sx = ox + x * dw;
+  const sy = oy + y * dh;
+  return { x: state.mirror ? cw - sx : sx, y: sy };
+}
+
+function orderQuad(pts) {
+  const cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+  const cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+  const sorted = pts.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = sorted[i], b = sorted[(i + 1) % 4];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return { pts: sorted, area: Math.abs(area) / 2 };
+}
+
+function smoothQuad(target, alpha) {
+  if (!quadSmooth) {
+    quadSmooth = target.map((p) => ({ x: p.x, y: p.y }));
+    return quadSmooth;
+  }
+  for (let i = 0; i < 4; i++) {
+    quadSmooth[i].x += (target[i].x - quadSmooth[i].x) * alpha;
+    quadSmooth[i].y += (target[i].y - quadSmooth[i].y) * alpha;
+  }
+  return quadSmooth;
+}
+
+function affine(src, dst) {
+  const [x0, y0, x1, y1, x2, y2] = src;
+  const [X0, Y0, X1, Y1, X2, Y2] = dst;
+  const D = x0 * (y1 - y2) - y0 * (x1 - x2) + (x1 * y2 - x2 * y1);
+  if (Math.abs(D) < 1e-6) return null;
+  const a = (X0 * (y1 - y2) - y0 * (X1 - X2) + (X1 * y2 - X2 * y1)) / D;
+  const c = (x0 * (X1 - X2) - X0 * (x1 - x2) + (x1 * X2 - x2 * X1)) / D;
+  const e = (x0 * (y1 * X2 - y2 * X1) - y0 * (x1 * X2 - x2 * X1) + X0 * (x1 * y2 - x2 * y1)) / D;
+  const b = (Y0 * (y1 - y2) - y0 * (Y1 - Y2) + (Y1 * y2 - Y2 * y1)) / D;
+  const d = (x0 * (Y1 - Y2) - Y0 * (x1 - x2) + (x1 * Y2 - x2 * Y1)) / D;
+  const f = (x0 * (y1 * Y2 - y2 * Y1) - y0 * (x1 * Y2 - x2 * Y1) + Y0 * (x1 * y2 - x2 * y1)) / D;
+  return [a, b, c, d, e, f];
+}
+
+
+
+function glSetup() {
+  gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+  if (!gl) return;
+  const vs = 'attribute vec2 a_pos;attribute vec3 a_uvq;varying vec3 v_uvq;void main(){v_uvq=a_uvq;gl_Position=vec4(a_pos,0.0,1.0);}';
+  const fs = 'precision mediump float;varying vec3 v_uvq;uniform sampler2D u_tex;void main(){gl_FragColor=texture2D(u_tex,v_uvq.xy/v_uvq.z);}';
+  const sh = (type, src) => {
+    const o = gl.createShader(type);
+    gl.shaderSource(o, src);
+    gl.compileShader(o);
+    return o;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  glProgram = prog;
+  gl.useProgram(prog);
+  glTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTexture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  glBuffer = gl.createBuffer();
+  glPosAttr = gl.getAttribLocation(prog, 'a_pos');
+  glUvAttr = gl.getAttribLocation(prog, 'a_uvq');
+  glReady = true;
+}
+
+function homography(q) {
+  const [p0, p1, p2, p3] = q;
+  const sx = p0.x - p1.x + p2.x - p3.x;
+  const sy = p0.y - p1.y + p2.y - p3.y;
+  let a, b, c, d, e, f, g, h;
+  if (Math.abs(sx) < 1e-6 && Math.abs(sy) < 1e-6) {
+    a = p1.x - p0.x; b = p3.x - p0.x; c = p0.x;
+    d = p1.y - p0.y; e = p3.y - p0.y; f = p0.y;
+    g = 0; h = 0;
+  } else {
+    const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x;
+    const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y;
+    const den = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(den) < 1e-6) return null;
+    g = (sx * dy2 - dx2 * sy) / den;
+    h = (dx1 * sy - sx * dy1) / den;
+    a = p1.x - p0.x + g * p1.x;
+    b = p3.x - p0.x + h * p3.x;
+    c = p0.x;
+    d = p1.y - p0.y + g * p1.y;
+    e = p3.y - p0.y + h * p3.y;
+    f = p0.y;
+  }
+  return [a, b, c, d, e, f, g, h];
+}
+
+function glWarp(source, q) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const H4 = homography(q);
+  if (!H4) return false;
+  const [a, b, c, d, e, f, g, h] = H4;
+  const corners = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const vert = [];
+  for (const i of [0, 1, 2, 0, 2, 3]) {
+    const u = corners[i][0], v = corners[i][1];
+    const w = g * u + h * v + 1;
+    const X = (a * u + b * v + c) / w;
+    const Y = (d * u + e * v + f) / w;
+    vert.push((X / W) * 2 - 1, 1 - (Y / H) * 2, u * w, v * w, w);
+  }
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(glProgram);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vert), gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(glPosAttr);
+  gl.vertexAttribPointer(glPosAttr, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(glUvAttr);
+  gl.vertexAttribPointer(glUvAttr, 3, gl.FLOAT, false, 20, 8);
+  gl.bindTexture(gl.TEXTURE_2D, glTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  return true;
+}
+
+function paintScene(source, q) {
+  if (glReady && glWarp(source, q)) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(glCanvas, 0, 0, window.innerWidth, window.innerHeight);
+  } else {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawWarp(source, null, q);
+  }
+}
+
+function drawWarp(source, sctx, quadPts) {
+  const sw = source.width, sh = source.height;
+  const cx = (quadPts[0].x + quadPts[1].x + quadPts[2].x + quadPts[3].x) / 4;
+  const cy = (quadPts[0].y + quadPts[1].y + quadPts[2].y + quadPts[3].y) / 4;
+  const grow = (p) => {
+    const dx = p.x - cx, dy = p.y - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: p.x + (dx / len) * 1.2, y: p.y + (dy / len) * 1.2 };
+  };
+  const q = quadPts.map(grow);
+  const srcTris = [
+    [[0, 0], [sw, 0], [sw, sh]],
+    [[0, 0], [sw, sh], [0, sh]]
+  ];
+  const dstTris = [
+    [q[0], q[1], q[2]],
+    [q[0], q[2], q[3]]
+  ];
+  for (let i = 0; i < 2; i++) {
+    const m = affine([srcTris[i][0][0], srcTris[i][0][1], srcTris[i][1][0], srcTris[i][1][1], srcTris[i][2][0], srcTris[i][2][1]],
+      [dstTris[i][0].x, dstTris[i][0].y, dstTris[i][1].x, dstTris[i][1].y, dstTris[i][2].x, dstTris[i][2].y]);
+    if (!m) continue;
+    const tri = dstTris[i];
+    const tx = (tri[0].x + tri[1].x + tri[2].x) / 3;
+    const ty = (tri[0].y + tri[1].y + tri[2].y) / 3;
+    const pad = tri.map((p) => {
+      const dx = p.x - tx, dy = p.y - ty;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x: p.x + (dx / len) * 0.9, y: p.y + (dy / len) * 0.9 };
+    });
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pad[0].x, pad[0].y);
+    ctx.lineTo(pad[1].x, pad[1].y);
+    ctx.lineTo(pad[2].x, pad[2].y);
+    ctx.closePath();
+    ctx.clip();
+    ctx.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5]);
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+  }
+}
+
+function drawBorder(quadPts, alpha) {
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(quadPts[0].x, quadPts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(quadPts[i].x, quadPts[i].y);
+    ctx.closePath();
+  };
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  path();
+  ctx.strokeStyle = `rgba(120,240,255,${0.35 * alpha})`;
+  ctx.lineWidth = 10;
+  ctx.shadowColor = 'rgba(110,230,255,.95)';
+  ctx.shadowBlur = 26;
+  ctx.stroke();
+  path();
+  ctx.shadowBlur = 8;
+  ctx.strokeStyle = `rgba(235,255,255,${0.95 * alpha})`;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  for (const p of quadPts) {
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 14);
+    g.addColorStop(0, `rgba(255,255,255,${0.85 * alpha})`);
+    g.addColorStop(1, 'rgba(120,240,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBackground() {
+  const cw = window.innerWidth, ch = window.innerHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  if (!video.videoWidth) return;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const scale = Math.max(cw / vw, ch / vh);
+  const dw = vw * scale, dh = vh * scale;
+  const ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+  ctx.save();
+  if (state.mirror) {
+    ctx.translate(cw, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, ox, oy, dw, dh);
+  } else {
+    ctx.drawImage(video, ox, oy, dw, dh);
+  }
+  ctx.restore();
+}
+
+function detect(now) {
+  if (!landmarker || video.readyState < 2) return;
+  if (now - lastDetect < (isMobile ? 55 : 33)) return;
+  if (video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  lastDetect = now;
+  try {
+    const res = landmarker.detectForVideo(video, now);
+    const hands = (res && res.landmarks) || [];
+    state.hands = hands.length;
+    if (hands.length < 2) {
+      quad = null;
+      return;
+    }
+    const a = hands[0], b = hands[1];
+    const pts = [
+      videoToScreen(a[4].x, a[4].y),
+      videoToScreen(a[8].x, a[8].y),
+      videoToScreen(b[4].x, b[4].y),
+      videoToScreen(b[8].x, b[8].y)
+    ];
+    const ordered = orderQuad(pts);
+    const minArea = window.innerWidth * window.innerHeight * 0.035;
+    quad = ordered.area > minArea ? ordered.pts : null;
+  } catch (e) {
+    quad = null;
+  }
+}
+
+function render(t, dt) {
+  drawBackground();
+  if (state.scene === 'photo') {
+    if (!photoDrawn) { drawPhoto(); photoDrawn = true; }
+  } else if (state.scene === 'video') drawVideo(t);
+  else if (!drawFiltered()) drawVideo(t);
+
+  const target = state.scene === 'filter' ? filterCanvas : sceneCanvas;
+  if (quad) {
+    const q = smoothQuad(quad, 0.42);
+    portalAlpha = Math.min(1, portalAlpha + dt * 7);
+    portalOpened = true;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = portalAlpha;
+    paintScene(target, q);
+    ctx.globalAlpha = 1;
+    drawBorder(q, portalAlpha);
+    state.portal = true;
+  } else {
+    portalAlpha = Math.max(0, portalAlpha - dt * 8);
+    if (portalAlpha > 0 && quadSmooth) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = portalAlpha;
+      paintScene(target, quadSmooth);
+      ctx.globalAlpha = 1;
+      drawBorder(quadSmooth, portalAlpha);
+    }
+    state.portal = false;
+    quadSmooth = null;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - clockLast) / 1000, 0.1);
+  clockLast = now;
+  if (dt > 0) {
+    fpsSmooth += (1 / dt - fpsSmooth) * 0.06;
+    state.fps = Math.round(fpsSmooth);
+  }
+  if (!state.running) return;
+  detect(now);
+  if (debugQuad) quad = debugQuad;
+  render(now / 1000, dt);
+  hintEl.style.opacity = portalOpened || now - startedAt > 14000 ? '0' : '1';
+}
+
+async function initTracking() {
+  try {
+    noteEl.textContent = 'Loading hand tracking…';
+    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+    const options = {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    };
+    try {
+      landmarker = await HandLandmarker.createFromOptions(fileset, options);
+    } catch (e) {
+      options.baseOptions.delegate = 'CPU';
+      landmarker = await HandLandmarker.createFromOptions(fileset, options);
+    }
+    state.ready = true;
+    noteEl.textContent = 'Ready. The camera stays on your device; nothing is uploaded.';
+    startBtn.disabled = false;
+  } catch (e) {
+    state.errors.push(String(e && e.message ? e.message : e));
+    noteEl.classList.add('err');
+    noteEl.textContent = 'Hand tracking could not load. Check the connection and reload.';
+  }
+}
+
+async function openCamera() {
+  if (stream) stream.getTracks().forEach((tr) => tr.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+    audio: false
+  });
+  video.srcObject = stream;
+  await video.play();
+  state.mirror = facing === 'user';
+}
+
+startBtn.addEventListener('click', async () => {
+  startBtn.disabled = true;
+  noteEl.classList.remove('err');
+  noteEl.textContent = 'Asking for the camera…';
+  try {
+    await openCamera();
+    if (!landmarker) await initTracking();
+    if (!landmarker) {
+      startBtn.disabled = false;
+      return;
+    }
+    state.running = true;
+    startedAt = performance.now();
+    startEl.classList.add('hidden');
+    hintEl.style.opacity = '1';
+  } catch (e) {
+    startBtn.disabled = false;
+    noteEl.classList.add('err');
+    noteEl.textContent = 'The camera was blocked or is unavailable. Allow camera access in the browser, then try again.';
+  }
+});
+
+flipBtn.addEventListener('click', async () => {
+  facing = facing === 'user' ? 'environment' : 'user';
+  try {
+    await openCamera();
+  } catch (e) {
+    facing = facing === 'user' ? 'environment' : 'user';
+  }
+});
+
+for (const btn of modeBtns) {
+  btn.addEventListener('click', () => {
+    state.scene = btn.dataset.scene;
+    for (const b of modeBtns) b.classList.toggle('on', b === btn);
+  });
+}
+
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__portalDebug = {
+    setQuad(points) {
+      debugQuad = points.map((p) => ({ x: p[0], y: p[1] }));
+      quadSmooth = null;
+    },
+    clearQuad() { debugQuad = null; },
+    getQuad() { return quadSmooth ? quadSmooth.map((p) => [Math.round(p.x), Math.round(p.y)]) : null; },
+    alpha() { return portalAlpha; },
+    step(n, dt) { for (let i = 0; i < (n || 1); i++) render(performance.now() / 1000, dt || 0.016); },
+    order(pts) { return orderQuad(pts.map((p) => ({ x: p[0], y: p[1] }))); },
+    raw() { return quad ? quad.map((p) => [Math.round(p.x), Math.round(p.y)]) : null; },
+    state
+  };
+}
+
+resize();
+initTracking();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
