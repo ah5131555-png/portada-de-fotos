@@ -16,9 +16,10 @@ html,body{height:100%;overflow:hidden;background:#05070d;color:var(--text);font-
 .brand{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap}
 .hint{align-self:center;max-width:min(620px,88vw);text-align:center;font-size:clamp(11px,2.6vw,13px);line-height:1.5;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);transition:opacity .3s}
 .bottom{display:flex;flex-direction:column;align-items:center;gap:10px}
-.modes{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
-.mode{font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;color:var(--muted);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:color .2s,border-color .2s,background .2s}
-.mode.on{color:#04222a;background:linear-gradient(100deg,var(--accent),#8fd8ff);border-color:transparent}
+.modes{display:flex;gap:6px;pointer-events:auto;flex-wrap:nowrap;overflow-x:auto;max-width:min(94vw,620px);padding:2px 2px 6px;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth}
+.modes::-webkit-scrollbar{display:none}
+.mode{font:650 9.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(238,247,255,.66);background:rgba(8,14,24,.55);border:1px solid rgba(255,255,255,.13);border-radius:999px;padding:7px 9px;cursor:pointer;white-space:nowrap;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:color .2s,border-color .2s,background .2s,box-shadow .2s}
+.mode.on{color:#04222a;background:linear-gradient(100deg,var(--accent),#8fd8ff);border-color:transparent;box-shadow:0 6px 18px rgba(118,240,255,.3)}
 .icon{pointer-events:auto;width:38px;height:38px;border-radius:12px;background:var(--glass);border:1px solid var(--line);color:var(--text);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .credit{text-align:center;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(238,247,255,.4)}
@@ -47,11 +48,7 @@ button.primary:disabled{opacity:.6;cursor:progress}
   </div>
   <div class="hint" id="hint">Raise both hands and let the portal open between your fingers</div>
   <div class="bottom">
-    <div class="modes" id="modes">
-      <button class="mode on" data-scene="photo">Photo</button>
-      <button class="mode" data-scene="video">Video</button>
-      <button class="mode" data-scene="filter">Camera filter</button>
-    </div>
+    <div class="modes" id="modes"></div>
     <div class="credit">Ahmed Hossam</div>
   </div>
 </div>
@@ -59,7 +56,7 @@ button.primary:disabled{opacity:.6;cursor:progress}
 <div class="overlay" id="start">
   <div class="card">
     <h1>Portada <span>de fotos</span></h1>
-    <p>Show both hands to the camera and bring thumb and index tips together. A window opens between your fingers, and another world is inside it.</p>
+    <p>Show both hands to the camera and bring thumb and index tips together. A window opens between your fingers, and eight other worlds are inside it. Tap the portal, swipe across it, or use the buttons to switch.</p>
     <p class="ar">ارفع إيديك الاتنين قدام الكاميرا وقرّب الإبهام والسبابة. هتفتح نافذة بين صوابعك، وجواها عالم تاني تقدر تبدّله من الأزرار تحت.</p>
     <button class="primary" id="startBtn">Start camera</button>
     <div class="note" id="note">Loading hand tracking…</div>
@@ -79,6 +76,24 @@ const startBtn = document.getElementById('startBtn');
 const noteEl = document.getElementById('note');
 const hintEl = document.getElementById('hint');
 const flipBtn = document.getElementById('flip');
+const modesEl = document.getElementById('modes');
+const scenes = [
+  { id: 'psychedelic', label: 'Trippy', draw: drawPsychedelic },
+  { id: 'space', label: 'Space', draw: drawSpace },
+  { id: 'ocean', label: 'Ocean', draw: drawOcean },
+  { id: 'neon', label: 'Neon', draw: drawNeon },
+  { id: 'desert', label: 'Desert', draw: drawDesert },
+  { id: 'fractal', label: 'Fractal', draw: drawFractal },
+  { id: 'eyes', label: 'Eyes', draw: drawEyes },
+  { id: 'snow', label: 'Snow', draw: drawSnow }
+];
+for (const sc of scenes) {
+  const b = document.createElement('button');
+  b.className = 'mode' + (sc.id === 'psychedelic' ? ' on' : '');
+  b.dataset.scene = sc.id;
+  b.textContent = sc.label;
+  modesEl.appendChild(b);
+}
 const modeBtns = Array.from(document.querySelectorAll('.mode'));
 
 const isMobile = /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
@@ -96,7 +111,7 @@ video.autoplay = true;
 video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
 document.body.appendChild(video);
 
-const state = { ready: false, running: false, hands: 0, portal: false, scene: 'photo', mirror: true, fps: 0, errors: [] };
+const state = { ready: false, running: false, hands: 0, portal: false, scene: 'psychedelic', mirror: true, fps: 0, errors: [] };
 window.__portal = state;
 
 let landmarker = null;
@@ -107,7 +122,6 @@ let lastVideoTime = -1;
 let quad = null;
 let quadSmooth = null;
 let portalAlpha = 0;
-let photoDrawn = false;
 let debugQuad = null;
 let portalOpened = false;
 let fpsSmooth = 60;
@@ -157,132 +171,505 @@ function drawVignette(c, w, h, strength) {
   c.fillRect(0, 0, w, h);
 }
 
-function drawPhoto() {
+const bubbles = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 4.5, s: 0.035 + Math.random() * 0.1, p: Math.random() * 6.28 }));
+const flakes = Array.from({ length: 150 }, () => ({ x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 3.2, s: 0.05 + Math.random() * 0.16, p: Math.random() * 6.28 }));
+const city = (() => {
+  const rows = [];
+  for (let i = 0; i < 16; i++) {
+    rows.push({ h: 0.34 + 0.4 * Math.abs(Math.sin(i * 12.9898 + 4.1)), hue: (i * 47) % 360, seed: i });
+  }
+  return rows;
+})();
+
+function sceneCover(c, src) {
+  const w = c.canvas.width, h = c.canvas.height;
+  const vw = src.videoWidth || src.width, vh = src.videoHeight || src.height;
+  if (!vw || !vh) return false;
+  const s = Math.max(w / vw, h / vh);
+  const dw = vw * s, dh = vh * s;
+  c.save();
+  if (state.mirror) {
+    c.translate(w, 0);
+    c.scale(-1, 1);
+  }
+  c.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  c.restore();
+  return true;
+}
+
+function drawPsychedelic(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const live = sceneCover(filterCtx, video);
+  sceneCtx.save();
+  if (!live) {
+    sceneCtx.fillStyle = '#0a0514';
+    sceneCtx.fillRect(0, 0, w, h);
+  }
+  sceneCtx.filter = 'hue-rotate(' + ((t * 85) % 360) + 'deg) saturate(2.6) contrast(1.12)';
+  const strips = 28;
+  for (let i = 0; i < strips; i++) {
+    const sy = (i / strips) * filterCanvas.height;
+    const sh = filterCanvas.height / strips + 1;
+    const off = Math.sin(t * 1.7 + i * 0.55) * w * 0.055;
+    const zoom = 1.14 + Math.sin(t * 0.9 + i * 0.42) * 0.07;
+    sceneCtx.drawImage(filterCanvas, 0, sy, filterCanvas.width, sh,
+      -(w * (zoom - 1)) / 2 + off, (i / strips) * h, w * zoom, h / strips + 2);
+  }
+  sceneCtx.restore();
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'overlay';
+  for (let i = 0; i < 4; i++) {
+    const hue = (t * 70 + i * 90) % 360;
+    const bx = w * (0.5 + Math.sin(t * 0.5 + i * 1.7) * 0.36);
+    const by = h * (0.5 + Math.cos(t * 0.42 + i) * 0.32);
+    const g = sceneCtx.createRadialGradient(bx, by, 4, bx, by, Math.max(w, h) * 0.62);
+    g.addColorStop(0, 'hsla(' + hue + ',100%,62%,.6)');
+    g.addColorStop(0.5, 'hsla(' + ((hue + 60) % 360) + ',100%,55%,.22)');
+    g.addColorStop(1, 'hsla(0,0%,0%,0)');
+    sceneCtx.fillStyle = g;
+    sceneCtx.fillRect(0, 0, w, h);
+  }
+  sceneCtx.restore();
+  drawGrain(sceneCtx, w, h, 0.32);
+}
+
+function drawSpace(t) {
   const w = sceneCanvas.width, h = sceneCanvas.height;
   const g = sceneCtx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#1b1f4b');
-  g.addColorStop(0.42, '#7a4a7e');
-  g.addColorStop(0.62, '#e8875c');
-  g.addColorStop(0.78, '#ffc07a');
-  g.addColorStop(1, '#2a1b2e');
+  g.addColorStop(0, '#05030f');
+  g.addColorStop(0.55, '#0a0a26');
+  g.addColorStop(1, '#02030a');
   sceneCtx.fillStyle = g;
   sceneCtx.fillRect(0, 0, w, h);
-  const sun = sceneCtx.createRadialGradient(w * 0.68, h * 0.56, 4, w * 0.68, h * 0.56, h * 0.42);
-  sun.addColorStop(0, 'rgba(255,236,190,1)');
-  sun.addColorStop(0.18, 'rgba(255,190,120,.85)');
-  sun.addColorStop(1, 'rgba(255,150,90,0)');
-  sceneCtx.fillStyle = sun;
-  sceneCtx.fillRect(0, 0, w, h);
-  sceneCtx.fillStyle = 'rgba(255,240,205,.95)';
-  sceneCtx.beginPath();
-  sceneCtx.arc(w * 0.68, h * 0.56, h * 0.075, 0, Math.PI * 2);
-  sceneCtx.fill();
-  const layers = [
-    { y: 0.62, amp: 0.06, col: '#6b3a5e' },
-    { y: 0.7, amp: 0.05, col: '#4a2745' },
-    { y: 0.79, amp: 0.045, col: '#2e172e' },
-    { y: 0.88, amp: 0.035, col: '#1a0d1e' }
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'lighter';
+  const blobs = [
+    { c: '120,60,255', x: 0.3, y: 0.42, s: 0.6 },
+    { c: '0,180,255', x: 0.72, y: 0.55, s: 0.52 },
+    { c: '255,60,180', x: 0.55, y: 0.3, s: 0.44 }
   ];
-  for (const L of layers) {
-    sceneCtx.fillStyle = L.col;
+  for (let i = 0; i < blobs.length; i++) {
+    const b = blobs[i];
+    const bx = w * (b.x + Math.sin(t * 0.21 + i * 2.1) * 0.08);
+    const by = h * (b.y + Math.cos(t * 0.17 + i * 1.3) * 0.07);
+    const rg = sceneCtx.createRadialGradient(bx, by, 0, bx, by, Math.max(w, h) * b.s);
+    rg.addColorStop(0, 'rgba(' + b.c + ',.5)');
+    rg.addColorStop(0.45, 'rgba(' + b.c + ',.16)');
+    rg.addColorStop(1, 'rgba(' + b.c + ',0)');
+    sceneCtx.fillStyle = rg;
+    sceneCtx.fillRect(0, 0, w, h);
+  }
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(t * s.s + s.p);
+    const x = (((s.x * w + t * 5 * (0.4 + s.r)) % w) + w) % w;
+    sceneCtx.fillStyle = 'rgba(220,240,255,' + (0.2 + tw * 0.7) + ')';
+    sceneCtx.beginPath();
+    sceneCtx.arc(x, s.y * h, s.r, 0, 6.2832);
+    sceneCtx.fill();
+  }
+  sceneCtx.restore();
+  const px = w * 0.78, py = h * 0.26, pr = h * 0.12;
+  const halo = sceneCtx.createRadialGradient(px, py, pr * 0.9, px, py, pr * 2.4);
+  halo.addColorStop(0, 'rgba(255,150,110,.22)');
+  halo.addColorStop(1, 'rgba(255,120,80,0)');
+  sceneCtx.fillStyle = halo;
+  sceneCtx.fillRect(0, 0, w, h);
+  const pg = sceneCtx.createRadialGradient(px - pr * 0.35, py - pr * 0.4, pr * 0.12, px, py, pr);
+  pg.addColorStop(0, 'rgba(255,206,160,.98)');
+  pg.addColorStop(0.55, 'rgba(205,92,62,.96)');
+  pg.addColorStop(1, 'rgba(34,8,16,.98)');
+  sceneCtx.fillStyle = pg;
+  sceneCtx.beginPath();
+  sceneCtx.arc(px, py, pr, 0, 6.2832);
+  sceneCtx.fill();
+  sceneCtx.strokeStyle = 'rgba(255,210,180,.5)';
+  sceneCtx.lineWidth = 3;
+  sceneCtx.beginPath();
+  sceneCtx.ellipse(px, py, pr * 1.75, pr * 0.28, -0.32, 0, 6.2832);
+  sceneCtx.stroke();
+  drawVignette(sceneCtx, w, h, 0.6);
+  drawGrain(sceneCtx, w, h, 0.42);
+}
+
+function drawOcean(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#0e6d92');
+  g.addColorStop(0.42, '#0a3d5c');
+  g.addColorStop(1, '#03101c');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 7; i++) {
+    const x = w * (0.05 + 0.15 * i) + Math.sin(t * 0.35 + i) * w * 0.05;
+    const grad = sceneCtx.createLinearGradient(x, 0, x + w * 0.14, h);
+    grad.addColorStop(0, 'rgba(160,245,255,.15)');
+    grad.addColorStop(0.6, 'rgba(120,220,255,.08)');
+    grad.addColorStop(1, 'rgba(120,220,255,0)');
+    sceneCtx.fillStyle = grad;
+    sceneCtx.beginPath();
+    sceneCtx.moveTo(x, 0);
+    sceneCtx.lineTo(x + w * 0.055, 0);
+    sceneCtx.lineTo(x + w * 0.3, h);
+    sceneCtx.lineTo(x + w * 0.11, h);
+    sceneCtx.closePath();
+    sceneCtx.fill();
+  }
+  sceneCtx.restore();
+  for (let i = 0; i < 3; i++) {
+    const bx = w * (0.2 + i * 0.3) + Math.sin(t * 0.3 + i) * w * 0.06;
+    const by = h * (0.7 + i * 0.08);
+    const dg = sceneCtx.createRadialGradient(bx, by, 0, bx, by, w * 0.42);
+    dg.addColorStop(0, 'rgba(30,140,180,.28)');
+    dg.addColorStop(1, 'rgba(10,60,90,0)');
+    sceneCtx.fillStyle = dg;
+    sceneCtx.fillRect(0, 0, w, h);
+  }
+  for (let i = 0; i < 10; i++) {
+    const bx = (i / 9) * w + Math.sin(i * 2.3) * 16;
+    sceneCtx.strokeStyle = 'rgba(' + (26 + i * 5) + ',' + (118 + i * 9) + ',' + (78 + i * 4) + ',.9)';
+    sceneCtx.lineWidth = 4 + (i % 3) * 2.4;
+    sceneCtx.lineCap = 'round';
+    sceneCtx.beginPath();
+    sceneCtx.moveTo(bx, h + 10);
+    for (let y = h; y > h * 0.48; y -= 16) {
+      const k = (h - y) / (h * 0.52);
+      sceneCtx.lineTo(bx + Math.sin(t * 1.3 + k * 3.2 + i) * 34 * k, y);
+    }
+    sceneCtx.stroke();
+  }
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'lighter';
+  for (const b of bubbles) {
+    const y = h - ((b.y + t * b.s) % 1) * h;
+    const x = b.x * w + Math.sin(t * 1.1 + b.p) * 16;
+    sceneCtx.strokeStyle = 'rgba(190,245,255,.55)';
+    sceneCtx.lineWidth = 1.4;
+    sceneCtx.beginPath();
+    sceneCtx.arc(x, y, b.r, 0, 6.2832);
+    sceneCtx.stroke();
+    sceneCtx.fillStyle = 'rgba(200,250,255,.14)';
+    sceneCtx.fill();
+  }
+  sceneCtx.restore();
+  drawVignette(sceneCtx, w, h, 0.55);
+  drawGrain(sceneCtx, w, h, 0.36);
+}
+
+function drawNeon(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#160031');
+  g.addColorStop(0.5, '#3d0a45');
+  g.addColorStop(0.78, '#1b0326');
+  g.addColorStop(1, '#05010c');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'lighter';
+  const hg = sceneCtx.createLinearGradient(0, h * 0.62, 0, h * 0.92);
+  hg.addColorStop(0, 'rgba(255,60,160,.3)');
+  hg.addColorStop(1, 'rgba(0,200,255,0)');
+  sceneCtx.fillStyle = hg;
+  sceneCtx.fillRect(0, h * 0.62, w, h * 0.3);
+  sceneCtx.restore();
+  const bw = w / city.length;
+  for (let i = 0; i < city.length; i++) {
+    const b = city[i];
+    const bh = h * b.h;
+    const x = i * bw;
+    sceneCtx.fillStyle = '#08030f';
+    sceneCtx.fillRect(x, h - bh, bw - 3, bh);
+    const signH = bh * 0.16;
+    const sg = sceneCtx.createLinearGradient(x, h - bh * 0.62, x + bw, h - bh * 0.62 + signH);
+    sg.addColorStop(0, 'hsla(' + ((b.hue + t * 40) % 360) + ',100%,66%,.95)');
+    sg.addColorStop(1, 'hsla(' + ((b.hue + 60 + t * 40) % 360) + ',100%,60%,.9)');
+    sceneCtx.fillStyle = sg;
+    sceneCtx.fillRect(x + 5, h - bh * 0.62, Math.max(6, bw * 0.22), signH);
+    sceneCtx.globalAlpha = 0.35;
+    sceneCtx.fillRect(x + 5, h - bh * 0.62, Math.max(6, bw * 0.22), signH);
+    sceneCtx.globalAlpha = 1;
+    for (let wy = h - bh + 9; wy < h - 8; wy += 17) {
+      for (let wx = x + 6; wx < x + bw - 12; wx += 15) {
+        const lit = Math.sin(wx * 0.7 + wy * 0.9 + i * 2.1) > 0.15;
+        const flick = 0.55 + 0.45 * Math.sin(t * 2.4 + wx * 0.1 + wy * 0.07);
+        if (lit) {
+          sceneCtx.fillStyle = 'hsla(' + ((b.hue + t * 12) % 360) + ',100%,68%,' + (0.35 + flick * 0.55) + ')';
+          sceneCtx.fillRect(wx, wy, 4, 7);
+        }
+      }
+    }
+  }
+  sceneCtx.save();
+  sceneCtx.globalCompositeOperation = 'lighter';
+  sceneCtx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const y = h * (0.74 + i * 0.035);
+    const x = ((t * (70 + i * 46) + i * 300) % (w + 420)) - 200;
+    const col = i % 2 ? '0,220,255' : '255,70,170';
+    const lg = sceneCtx.createLinearGradient(x, y, x + 170, y);
+    lg.addColorStop(0, 'rgba(' + col + ',0)');
+    lg.addColorStop(0.5, 'rgba(' + col + ',.85)');
+    lg.addColorStop(1, 'rgba(' + col + ',0)');
+    sceneCtx.strokeStyle = lg;
+    sceneCtx.lineWidth = 3.4;
+    sceneCtx.beginPath();
+    sceneCtx.moveTo(x, y);
+    sceneCtx.lineTo(x + 170, y);
+    sceneCtx.stroke();
+  }
+  sceneCtx.restore();
+  const wet = sceneCtx.createLinearGradient(0, h * 0.88, 0, h);
+  wet.addColorStop(0, 'rgba(6,2,14,0)');
+  wet.addColorStop(1, 'rgba(6,2,14,.92)');
+  sceneCtx.fillStyle = wet;
+  sceneCtx.fillRect(0, h * 0.88, w, h * 0.12);
+  drawVignette(sceneCtx, w, h, 0.62);
+  drawGrain(sceneCtx, w, h, 0.44);
+}
+
+function drawDesert(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#070a24');
+  g.addColorStop(0.45, '#161a44');
+  g.addColorStop(0.72, '#3a2547');
+  g.addColorStop(1, '#0d0713');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) {
+    const s = stars[i];
+    const tw = 0.5 + 0.5 * Math.sin(t * s.s + s.p);
+    sceneCtx.fillStyle = 'rgba(226,240,255,' + (0.18 + tw * 0.72) + ')';
+    sceneCtx.beginPath();
+    sceneCtx.arc(s.x * w, s.y * h * 0.72, s.r * 0.9, 0, 6.2832);
+    sceneCtx.fill();
+  }
+  const mx = w * 0.32, my = h * 0.26, mr = h * 0.09;
+  const halo = sceneCtx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 3.2);
+  halo.addColorStop(0, 'rgba(220,235,255,.3)');
+  halo.addColorStop(1, 'rgba(180,210,255,0)');
+  sceneCtx.fillStyle = halo;
+  sceneCtx.fillRect(0, 0, w, h);
+  sceneCtx.fillStyle = '#eef3ff';
+  sceneCtx.beginPath();
+  sceneCtx.arc(mx, my, mr, 0, 6.2832);
+  sceneCtx.fill();
+  sceneCtx.fillStyle = 'rgba(190,200,225,.5)';
+  for (let i = 0; i < 5; i++) {
+    sceneCtx.beginPath();
+    sceneCtx.arc(mx + Math.cos(i * 2.4) * mr * 0.45, my + Math.sin(i * 1.9) * mr * 0.4, mr * (0.1 + (i % 3) * 0.06), 0, 6.2832);
+    sceneCtx.fill();
+  }
+  const dunes = [
+    { y: 0.7, amp: 0.05, col: '#2a1c3c' },
+    { y: 0.79, amp: 0.045, col: '#1d1329' },
+    { y: 0.88, amp: 0.035, col: '#110a18' }
+  ];
+  for (const d of dunes) {
+    sceneCtx.fillStyle = d.col;
     sceneCtx.beginPath();
     sceneCtx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 12) {
-      const y = h * L.y + Math.sin(x * 0.008 + L.y * 30) * h * L.amp + Math.sin(x * 0.021 + L.y * 12) * h * L.amp * 0.4;
+    for (let x = 0; x <= w; x += 10) {
+      const y = h * d.y + Math.sin(x * 0.0055 + d.y * 20) * h * d.amp + Math.sin(x * 0.014 + t * 0.12) * h * d.amp * 0.35;
       sceneCtx.lineTo(x, y);
     }
     sceneCtx.lineTo(w, h);
     sceneCtx.closePath();
     sceneCtx.fill();
   }
-  sceneCtx.fillStyle = 'rgba(255,214,160,.12)';
-  for (let i = 0; i < 26; i++) {
-    const x = Math.random() * w;
-    const y = h * (0.8 + Math.random() * 0.18);
-    sceneCtx.fillRect(x, y, 30 + Math.random() * 80, 2);
+  const shoot = (t * 0.22) % 1;
+  if (shoot < 0.14) {
+    const k = shoot / 0.14;
+    const sx = w * (0.55 + k * 0.3), sy = h * (0.12 + k * 0.16);
+    const lg = sceneCtx.createLinearGradient(sx, sy, sx - 70, sy - 34);
+    lg.addColorStop(0, 'rgba(255,255,255,.95)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    sceneCtx.strokeStyle = lg;
+    sceneCtx.lineWidth = 2.4;
+    sceneCtx.beginPath();
+    sceneCtx.moveTo(sx, sy);
+    sceneCtx.lineTo(sx - 70, sy - 34);
+    sceneCtx.stroke();
   }
-  const haze = sceneCtx.createLinearGradient(0, h * 0.5, 0, h * 0.72);
-  haze.addColorStop(0, 'rgba(255,170,120,0)');
-  haze.addColorStop(0.45, 'rgba(255,175,125,.35)');
-  haze.addColorStop(1, 'rgba(120,60,90,0)');
-  sceneCtx.fillStyle = haze;
-  sceneCtx.fillRect(0, h * 0.5, w, h * 0.22);
+  drawVignette(sceneCtx, w, h, 0.58);
+  drawGrain(sceneCtx, w, h, 0.42);
+}
+
+function drawFractal(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
+  g.addColorStop(0, '#12042a');
+  g.addColorStop(1, '#03010a');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  const cx = w * 0.5, cy = h * 0.5;
+  const base = Math.min(w, h);
+  sceneCtx.save();
+  sceneCtx.translate(cx, cy);
+  sceneCtx.globalCompositeOperation = 'lighter';
+  sceneCtx.lineJoin = 'round';
+  for (let i = 0; i < 16; i++) {
+    const rot = t * (0.18 + i * 0.012) * (i % 2 ? 1 : -1) + i * 0.19;
+    const sides = 3 + (i % 6);
+    const r = base * (0.06 + i * 0.028) * (1 + 0.12 * Math.sin(t * 1.3 + i * 0.6));
+    const hue = (t * 46 + i * 24) % 360;
+    sceneCtx.save();
+    sceneCtx.rotate(rot);
+    sceneCtx.strokeStyle = 'hsla(' + hue + ',95%,62%,' + (0.9 - i * 0.04) + ')';
+    sceneCtx.lineWidth = Math.max(1.2, 3.4 - i * 0.16);
+    sceneCtx.beginPath();
+    for (let k = 0; k <= sides; k++) {
+      const a = (k / sides) * 6.2832;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (k === 0) sceneCtx.moveTo(x, y);
+      else sceneCtx.lineTo(x, y);
+    }
+    sceneCtx.stroke();
+    sceneCtx.restore();
+  }
+  sceneCtx.restore();
+  const glow = sceneCtx.createRadialGradient(cx, cy, 0, cx, cy, base * 0.16);
+  glow.addColorStop(0, 'hsla(' + ((t * 90) % 360) + ',100%,80%,.75)');
+  glow.addColorStop(1, 'hsla(' + ((t * 90) % 360) + ',100%,60%,0)');
+  sceneCtx.fillStyle = glow;
+  sceneCtx.beginPath();
+  sceneCtx.arc(cx, cy, base * 0.16, 0, 6.2832);
+  sceneCtx.fill();
   drawVignette(sceneCtx, w, h, 0.5);
+  drawGrain(sceneCtx, w, h, 0.38);
+}
+
+function drawEyes(t) {
+  const w = sceneCanvas.width, h = sceneCanvas.height;
+  const g = sceneCtx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#100810');
+  g.addColorStop(0.5, '#1a0d14');
+  g.addColorStop(1, '#07040a');
+  sceneCtx.fillStyle = g;
+  sceneCtx.fillRect(0, 0, w, h);
+  const tx = w * (0.5 + Math.sin(t * 0.6) * 0.32);
+  const ty = h * (0.5 + Math.cos(t * 0.45) * 0.22);
+  const cols = 4, rows = 3;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const cx = w * ((c + 0.5) / cols) + Math.sin(t * 0.3 + i) * 6;
+      const cy = h * ((r + 0.5) / rows) + Math.cos(t * 0.26 + i * 1.7) * 5;
+      const ew = w * 0.082, eh = h * 0.072;
+      const blink = ((t * 0.9 + i * 1.37) % 5.2) < 0.16;
+      sceneCtx.save();
+      sceneCtx.translate(cx, cy);
+      sceneCtx.rotate(Math.sin(t * 0.4 + i) * 0.06);
+      if (blink) {
+        sceneCtx.strokeStyle = 'rgba(240,225,230,.9)';
+        sceneCtx.lineWidth = 2.4;
+        sceneCtx.beginPath();
+        sceneCtx.moveTo(-ew, 0);
+        sceneCtx.quadraticCurveTo(0, eh * 0.22, ew, 0);
+        sceneCtx.stroke();
+      } else {
+        sceneCtx.fillStyle = '#f6eef0';
+        sceneCtx.beginPath();
+        sceneCtx.ellipse(0, 0, ew, eh, 0, 0, 6.2832);
+        sceneCtx.fill();
+        const dx = Math.max(-1, Math.min(1, (tx - cx) / (w * 0.4)));
+        const dy = Math.max(-1, Math.min(1, (ty - cy) / (h * 0.4)));
+        const ix = dx * ew * 0.34, iy = dy * eh * 0.3;
+        const ir = Math.min(ew, eh) * 0.52;
+        const ig = sceneCtx.createRadialGradient(ix, iy, ir * 0.2, ix, iy, ir);
+        ig.addColorStop(0, 'hsl(' + ((i * 37 + t * 20) % 360) + ',85%,45%)');
+        ig.addColorStop(1, '#120a12');
+        sceneCtx.fillStyle = ig;
+        sceneCtx.beginPath();
+        sceneCtx.arc(ix, iy, ir, 0, 6.2832);
+        sceneCtx.fill();
+        sceneCtx.fillStyle = '#07050a';
+        sceneCtx.beginPath();
+        sceneCtx.arc(ix, iy, ir * 0.46, 0, 6.2832);
+        sceneCtx.fill();
+        sceneCtx.fillStyle = 'rgba(255,255,255,.85)';
+        sceneCtx.beginPath();
+        sceneCtx.arc(ix - ir * 0.28, iy - ir * 0.3, ir * 0.16, 0, 6.2832);
+        sceneCtx.fill();
+        sceneCtx.strokeStyle = 'rgba(20,8,16,.85)';
+        sceneCtx.lineWidth = 3;
+        sceneCtx.beginPath();
+        sceneCtx.ellipse(0, 0, ew, eh, 0, 0, 6.2832);
+        sceneCtx.stroke();
+      }
+      sceneCtx.restore();
+    }
+  }
+  drawVignette(sceneCtx, w, h, 0.7);
   drawGrain(sceneCtx, w, h, 0.5);
 }
 
-function drawVideo(t) {
+function drawSnow(t) {
   const w = sceneCanvas.width, h = sceneCanvas.height;
   const g = sceneCtx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#04030f');
-  g.addColorStop(0.55, '#0a1030');
-  g.addColorStop(1, '#050a18');
+  g.addColorStop(0, '#0a1220');
+  g.addColorStop(0.5, '#1a2c46');
+  g.addColorStop(0.8, '#2b4059');
+  g.addColorStop(1, '#0b1420');
   sceneCtx.fillStyle = g;
   sceneCtx.fillRect(0, 0, w, h);
-  for (const s of stars) {
-    const tw = 0.45 + 0.55 * Math.sin(t * s.s + s.p);
-    sceneCtx.fillStyle = `rgba(210,235,255,${0.25 + tw * 0.65})`;
-    sceneCtx.beginPath();
-    sceneCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-    sceneCtx.fill();
-  }
-  const bands = [
-    { col: 'rgba(70,255,200,', y: 0.34, amp: 0.09, sp: 0.7, th: 0.16 },
-    { col: 'rgba(120,150,255,', y: 0.46, amp: 0.07, sp: 1.1, th: 0.13 },
-    { col: 'rgba(220,120,255,', y: 0.55, amp: 0.05, sp: 1.6, th: 0.1 }
+  const mg = sceneCtx.createRadialGradient(w * 0.22, h * 0.18, 4, w * 0.22, h * 0.18, h * 0.5);
+  mg.addColorStop(0, 'rgba(226,240,255,.55)');
+  mg.addColorStop(1, 'rgba(180,210,240,0)');
+  sceneCtx.fillStyle = mg;
+  sceneCtx.fillRect(0, 0, w, h);
+  const peaks = [
+    { y: 0.6, amp: 0.12, col: '#1b2a3e' },
+    { y: 0.72, amp: 0.09, col: '#16222f' },
+    { y: 0.84, amp: 0.06, col: '#0d1620' }
   ];
-  for (const b of bands) {
-    for (let i = 0; i < 5; i++) {
-      sceneCtx.beginPath();
-      sceneCtx.moveTo(0, h);
-      for (let x = 0; x <= w; x += 10) {
-        const y = h * b.y + Math.sin(x * 0.006 + t * b.sp + i * 0.5) * h * b.amp + Math.sin(x * 0.017 - t * b.sp * 0.7) * h * b.amp * 0.5;
-        sceneCtx.lineTo(x, y);
-      }
-      sceneCtx.lineTo(w, h);
-      sceneCtx.closePath();
-      sceneCtx.fillStyle = b.col + (0.05 + i * 0.02) + ')';
-      sceneCtx.fill();
-    }
-  }
-  sceneCtx.fillStyle = '#050a14';
-  sceneCtx.beginPath();
-  sceneCtx.moveTo(0, h);
-  for (let x = 0; x <= w; x += 10) {
-    const y = h * 0.82 + Math.sin(x * 0.011 + 1.2) * h * 0.05 + Math.sin(x * 0.03) * h * 0.02;
-    sceneCtx.lineTo(x, y);
-  }
-  sceneCtx.lineTo(w, h);
-  sceneCtx.closePath();
-  sceneCtx.fill();
-  sceneCtx.fillStyle = 'rgba(160,240,255,.5)';
-  for (let i = 0; i < 3; i++) {
-    const x = ((t * 40 + i * 240) % (w + 200)) - 100;
+  for (const p of peaks) {
+    sceneCtx.fillStyle = p.col;
     sceneCtx.beginPath();
-    sceneCtx.arc(x, h * (0.25 + i * 0.12), 2.2, 0, Math.PI * 2);
+    sceneCtx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 12) {
+      const y = h * p.y + Math.sin(x * 0.009 + p.y * 40) * h * p.amp + Math.sin(x * 0.02) * h * p.amp * 0.4;
+      sceneCtx.lineTo(x, y);
+    }
+    sceneCtx.lineTo(w, h);
+    sceneCtx.closePath();
     sceneCtx.fill();
   }
-  drawVignette(sceneCtx, w, h, 0.55);
-  drawGrain(sceneCtx, w, h, 0.45);
+  for (const f of flakes) {
+    const y = ((f.y + t * f.s) % 1) * h;
+    const x = (((f.x * w + Math.sin(t * 0.8 + f.p) * 26) % w) + w) % w;
+    sceneCtx.fillStyle = 'rgba(240,250,255,' + (0.35 + f.r * 0.16) + ')';
+    sceneCtx.beginPath();
+    sceneCtx.arc(x, y, f.r, 0, 6.2832);
+    sceneCtx.fill();
+  }
+  const fog = sceneCtx.createLinearGradient(0, h * 0.6, 0, h);
+  fog.addColorStop(0, 'rgba(200,225,245,0)');
+  fog.addColorStop(0.55, 'rgba(200,225,245,.16)');
+  fog.addColorStop(1, 'rgba(230,242,255,.3)');
+  sceneCtx.fillStyle = fog;
+  sceneCtx.fillRect(0, h * 0.6, w, h * 0.4);
+  drawVignette(sceneCtx, w, h, 0.5);
+  drawGrain(sceneCtx, w, h, 0.34);
 }
 
-function drawFiltered() {
-  const vw = video.videoWidth, vh = video.videoHeight;
-  if (!vw || !vh) return false;
-  filterCtx.save();
-  filterCtx.clearRect(0, 0, filterCanvas.width, filterCanvas.height);
-  const scale = Math.max(filterCanvas.width / vw, filterCanvas.height / vh);
-  const dw = vw * scale, dh = vh * scale;
-  try { filterCtx.filter = 'hue-rotate(215deg) saturate(1.75) contrast(1.12) brightness(1.05)'; } catch (e) { filterCtx.filter = 'none'; }
-  filterCtx.drawImage(video, (filterCanvas.width - dw) / 2, (filterCanvas.height - dh) / 2, dw, dh);
-  filterCtx.filter = 'none';
-  const tint = filterCtx.createLinearGradient(0, 0, filterCanvas.width, filterCanvas.height);
-  tint.addColorStop(0, 'rgba(40,120,255,.22)');
-  tint.addColorStop(1, 'rgba(255,60,180,.2)');
-  filterCtx.fillStyle = tint;
-  filterCtx.fillRect(0, 0, filterCanvas.width, filterCanvas.height);
-  filterCtx.restore();
-  return true;
+
+function sceneIndex(id) {
+  const i = scenes.findIndex((s) => s.id === id);
+  return i < 0 ? 0 : i;
+}
+
+function setScene(id) {
+  state.scene = id;
+  for (const b of modeBtns) b.classList.toggle('on', b.dataset.scene === id);
+  const b = modeBtns[sceneIndex(id)];
+  if (b && b.scrollIntoView) b.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+function stepScene(dir) {
+  setScene(scenes[(sceneIndex(state.scene) + dir + scenes.length) % scenes.length].id);
 }
 
 function resize() {
@@ -576,12 +963,8 @@ function detect(now) {
 
 function render(t, dt) {
   drawBackground();
-  if (state.scene === 'photo') {
-    if (!photoDrawn) { drawPhoto(); photoDrawn = true; }
-  } else if (state.scene === 'video') drawVideo(t);
-  else if (!drawFiltered()) drawVideo(t);
-
-  const target = state.scene === 'filter' ? filterCanvas : sceneCanvas;
+  scenes[sceneIndex(state.scene)].draw(t);
+  const target = sceneCanvas;
   if (quad) {
     const q = smoothQuad(quad, 0.42);
     portalAlpha = Math.min(1, portalAlpha + dt * 7);
@@ -693,11 +1076,36 @@ flipBtn.addEventListener('click', async () => {
 });
 
 for (const btn of modeBtns) {
-  btn.addEventListener('click', () => {
-    state.scene = btn.dataset.scene;
-    for (const b of modeBtns) b.classList.toggle('on', b === btn);
-  });
+  btn.addEventListener('click', () => setScene(btn.dataset.scene));
 }
+
+function insideQuad(x, y) {
+  const q = quadSmooth || quad;
+  if (!q) return false;
+  let hit = false;
+  for (let i = 0, j = 3; i < 4; j = i++) {
+    const xi = q[i].x, yi = q[i].y, xj = q[j].x, yj = q[j].y;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+let tapStart = null;
+canvas.addEventListener('pointerdown', (e) => {
+  tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (!tapStart) return;
+  const dx = e.clientX - tapStart.x;
+  const dy = e.clientY - tapStart.y;
+  const quick = performance.now() - tapStart.t < 700;
+  tapStart = null;
+  if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    stepScene(dx < 0 ? 1 : -1);
+    return;
+  }
+  if (quick && Math.hypot(dx, dy) < 16 && insideQuad(e.clientX, e.clientY)) stepScene(1);
+});
 
 if (new URLSearchParams(location.search).has('debug')) {
   window.__portalDebug = {
