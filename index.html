@@ -706,6 +706,11 @@ if (new URLSearchParams(location.search).has('debug')) {
       quadSmooth = null;
     },
     clearQuad() { debugQuad = null; },
+    force(points) {
+      debugQuad = points.map((p) => ({ x: p[0], y: p[1] }));
+      quad = debugQuad;
+      quadSmooth = null;
+    },
     getQuad() { return quadSmooth ? quadSmooth.map((p) => [Math.round(p.x), Math.round(p.y)]) : null; },
     alpha() { return portalAlpha; },
     step(n, dt) { for (let i = 0; i < (n || 1); i++) render(performance.now() / 1000, dt || 0.016); },
